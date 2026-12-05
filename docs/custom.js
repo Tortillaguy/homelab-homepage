@@ -48,12 +48,21 @@
   const add = (id, html, first) => {
     const el = document.createElement("div");
     el.id = id;
+    el.setAttribute("aria-hidden", "true");
     if (html) el.innerHTML = html;
     first ? document.body.prepend(el) : document.body.appendChild(el);
     return el;
   };
 
+  const VIEWPORT = "width=device-width, initial-scale=1";
   const start = () => {
+    // Homepage's viewport meta blocks pinch zoom; Next.js re-renders it, so keep putting zoom back
+    const fixViewport = () => {
+      const m = document.querySelector('meta[name="viewport"]');
+      if (m && m.content !== VIEWPORT) m.content = VIEWPORT;
+    };
+    fixViewport();
+    new MutationObserver(fixViewport).observe(document.head, { childList: true, subtree: true, attributes: true, attributeFilter: ["content"] });
     add("navi-wall", LOGO, true);
     add("navi-noise");
 
@@ -76,7 +85,7 @@
   // the chat is still there next time. "/#talk" opens it directly (used by the app-icon shortcut).
   // Set url to your Open WebUI address (must be HTTPS, and the page itself must be HTTPS).
   const EMBED = { url: window.NAVI_EMBED_URL || "https://homelab.example.ts.net:8443/", title: "Open WebUI" };
-  let win = null, baseKey = null;
+  let win = null, baseKey = null, opener = null;
   const openWin = (push) => {
     if (location.protocol !== "https:") return false; // mic needs a secure top-level page
     if (!win) {
@@ -100,8 +109,10 @@
         }
       });
     }
+    if (!win.classList.contains("open")) opener = document.activeElement;
     win.classList.add("open");
     document.documentElement.classList.add("navi-app-open");
+    document.getElementById("__next")?.setAttribute("inert", "");
     if (push) {
       baseKey = window.navigation ? navigation.currentEntry.key : null;
       history.pushState({ naviApp: true }, "", "#talk");
@@ -109,11 +120,14 @@
     return true;
   };
   const closeWin = () => {
-    if (win) win.classList.remove("open");
+    if (!win?.classList.contains("open")) return;
+    win.classList.remove("open");
     document.documentElement.classList.remove("navi-app-open");
+    document.getElementById("__next")?.removeAttribute("inert");
+    opener?.focus();
   };
   document.addEventListener("click", (e) => {
-    const a = e.target.closest && e.target.closest("a[href]");
+    const a = e.target.closest?.("a[href]");
     if (!a || a.classList.contains("pop") || !a.href.startsWith(EMBED.url.replace(/\/$/, ""))) return;
     if (e.metaKey || e.ctrlKey || e.shiftKey || e.button) return;
     if (openWin(true)) e.preventDefault();
@@ -126,7 +140,6 @@
     openWin(true);
   };
 
-
   // ── System tray ───────────────────────────────────────────────────────────────
   // Background services aren't launchers, so they live as small icons in the menu bar beside the
   // clock instead of a window. Homepage still renders the "Background" group from services.yaml
@@ -135,7 +148,7 @@
   const TRAY_GROUP = "Background";
   const TRAY_LINKS = { Scale: "Weight chart" }; // flyout button text for items with an href
   const OK = ["running", "healthy"], WARN = ["starting", "unknown", "partial"];
-  let tray = null, flyout = null, openName = null, queued = false;
+  let tray = null, flyout = null, flyoutHtml = "", openName = null, queued = false;
   const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
   const readTray = () => {
     const g = [...document.querySelectorAll(".services-group")]
@@ -150,7 +163,7 @@
         label: b.querySelector(".service-block-label")?.textContent.trim() || "",
         value: b.querySelector(".service-block-value")?.textContent.trim() || "",
       }));
-      let level = !st ? "ok" : OK.includes(key) ? "ok" : WARN.includes(key) ? "warn" : "bad";
+      let level = !st || OK.includes(key) ? "ok" : WARN.includes(key) ? "warn" : "bad";
       // the VPN falls back to the home line when the tunnel is down: still up, but worth a glance
       const route = blocks.find((b) => b.label.toLowerCase() === "route");
       if (level === "ok" && route && !/vpn/i.test(route.value)) level = "warn";
@@ -160,23 +173,36 @@
       return { name, desc, label, level, blocks, icon, href: li.querySelector("a[href]")?.href };
     });
   };
+  const trayButton = (name) => tray?.querySelector('[data-name="' + CSS.escape(name) + '"]');
   const renderFlyout = (items) => {
-    const it = items && items.find((x) => x.name === openName);
+    const it = items?.find((x) => x.name === openName);
     if (!it) { closeFlyout(); return; }
     if (!flyout) {
       flyout = document.createElement("div");
       flyout.id = "navi-flyout";
+      flyout.tabIndex = -1;
       flyout.setAttribute("role", "dialog");
+      flyout.addEventListener("keydown", (e) => {
+        if (e.key !== "Tab") return;
+        const btn = trayButton(openName), links = flyout.querySelectorAll("a");
+        if (!e.shiftKey && document.activeElement !== links[links.length - 1] && links.length) return;
+        if (e.shiftKey) e.preventDefault();
+        closeFlyout();
+        btn?.focus();
+      });
       document.body.appendChild(flyout);
     }
-    flyout.className = "lvl-" + it.level;
-    flyout.innerHTML =
+    flyout.classList.remove("lvl-ok", "lvl-warn", "lvl-bad");
+    flyout.classList.add("lvl-" + it.level);
+    flyout.setAttribute("aria-label", it.name);
+    const html =
       '<div class="hd"><span class="dot"></span><b>' + esc(it.name) + "</b>" +
       '<span class="st">' + esc(it.label || "—") + "</span></div>" +
       (it.desc ? '<p class="ds">' + esc(it.desc) + "</p>" : "") +
       (it.blocks.length ? '<dl>' + it.blocks.map((b) => "<dt>" + esc(b.label) + "</dt><dd>" + esc(b.value) + "</dd>").join("") + "</dl>" : "") +
       (it.href ? '<a class="go" href="' + esc(it.href) + '">' + esc(TRAY_LINKS[it.name] || "Open") + " ▸</a>" : "");
-    const btn = tray && tray.querySelector('[data-name="' + CSS.escape(it.name) + '"]');
+    if (flyoutHtml !== html) flyout.innerHTML = flyoutHtml = html;
+    const btn = trayButton(it.name);
     if (btn) {
       const r = btn.getBoundingClientRect(), w = flyout.offsetWidth;
       flyout.style.top = Math.round(r.bottom + 10) + "px";
@@ -186,8 +212,8 @@
   };
   const closeFlyout = () => {
     openName = null;
-    if (flyout) { flyout.remove(); flyout = null; }
-    tray && tray.querySelectorAll("button[aria-expanded=true]").forEach((b) => b.setAttribute("aria-expanded", "false"));
+    if (flyout) { flyout.remove(); flyout = null; flyoutHtml = ""; }
+    tray?.querySelectorAll("button[aria-expanded=true]").forEach((b) => b.setAttribute("aria-expanded", "false"));
   };
   const renderTray = () => {
     queued = false;
@@ -197,7 +223,7 @@
     if (!tray || !tray.isConnected) {
       tray = document.createElement("div");
       tray.id = "navi-tray";
-      tray.setAttribute("role", "toolbar");
+      tray.setAttribute("role", "group");
       tray.setAttribute("aria-label", "Background services");
       tray.addEventListener("click", (e) => {
         const b = e.target.closest("button[data-name]");
@@ -205,7 +231,14 @@
         e.stopPropagation();
         const same = openName === b.dataset.name;
         closeFlyout();
-        if (!same) { openName = b.dataset.name; b.setAttribute("aria-expanded", "true"); renderFlyout(readTray()); }
+        if (same) return;
+        openName = b.dataset.name;
+        b.setAttribute("aria-expanded", "true");
+        renderFlyout(readTray());
+        if (e.detail === 0) { // opened from the keyboard
+          flyout?.classList.add("kbd");
+          (flyout?.querySelector("a") || flyout)?.focus();
+        }
       });
       host.prepend(tray);
     }
@@ -220,9 +253,16 @@
         b.className = "lvl-" + it.level;
         b.title = it.name + (it.label ? " · " + it.label : "");
         b.setAttribute("aria-label", b.title);
+        b.setAttribute("aria-haspopup", "dialog");
         b.setAttribute("aria-expanded", String(openName === it.name));
-        if (it.icon) { const ic = it.icon.cloneNode(true); ic.removeAttribute("style"); ic.className = "ic";
-          if (ic.tagName === "IMG") ic.src = it.icon.src; else ic.style.mask = ic.style.webkitMask = it.icon.style.mask || it.icon.style.webkitMask; b.appendChild(ic); }
+        if (it.icon) {
+          const ic = it.icon.cloneNode(true);
+          ic.removeAttribute("style");
+          ic.className = "ic";
+          if (ic.tagName === "IMG") ic.src = it.icon.src;
+          else ic.style.mask = ic.style.webkitMask = it.icon.style.mask || it.icon.style.webkitMask;
+          b.appendChild(ic);
+        }
         b.insertAdjacentHTML("beforeend", '<span class="dot"></span>');
         tray.appendChild(b);
       }
@@ -236,11 +276,17 @@
       queueTray();
     }).observe(document.body, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ["title", "class", "src"] });
     document.addEventListener("click", (e) => { if (flyout && !flyout.contains(e.target)) closeFlyout(); });
-    document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeFlyout(); });
+    document.addEventListener("keydown", (e) => {
+      if (e.key !== "Escape" || !openName) return;
+      const btn = trayButton(openName);
+      closeFlyout();
+      btn?.focus();
+    });
     addEventListener("resize", () => openName && renderFlyout(readTray()));
     queueTray();
   };
 
-  if (document.body) { start(); deepLink(); startTray(); }
-  else document.addEventListener("DOMContentLoaded", () => { start(); deepLink(); startTray(); });
+  const init = () => { start(); deepLink(); startTray(); };
+  if (document.body) init();
+  else document.addEventListener("DOMContentLoaded", init);
 })();

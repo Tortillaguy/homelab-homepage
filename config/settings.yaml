@@ -26,6 +26,7 @@ pwa:
     - name: Jobs
       url: /jobs/
 headerStyle: clean
+hideVersion: true
 layout:
   Home:
     style: row

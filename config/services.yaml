@@ -3,54 +3,45 @@
     - Lights:
         icon: mdi-lightbulb-on
         href: /lights/
-        description: LED strip + sconces
         server: local
         container: govee
     - Money:
         icon: mdi-finance
         href: /money/
-        description: Daily finance digest (07:00)
         server: local
         container: finance-site
     - Jobs:
         icon: mdi-briefcase-search
         href: /jobs/
-        description: Daily job-search digest (07:30)
         server: local
         container: job-site
     - LinuxLEO:
         icon: mdi-book-open-page-variant
         href: /leo/
-        description: Forensics book, follow along (keeps your page)
         server: local
         container: linuxleo-reader
     - Portfolio:
         icon: mdi-account-box
         href: http://{{HOMEPAGE_VAR_HOST}}:8095
-        description: Local build of my site
         server: local
         container: portfolio
 - Media & AI:
     - Open WebUI:
         icon: open-webui.png
-        description: Chat and voice with the models
         href: https://{{HOMEPAGE_VAR_HTTPS_HOST}}:8443
         server: local
         container: open-webui
     - Jellyfin:
         icon: jellyfin.png
-        description: Media server (NVENC)
         href: http://{{HOMEPAGE_VAR_HOST}}:8096
         server: local
         container: jellyfin
     - ComfyUI:
         icon: comfyui.png
         href: /comfy/
-        description: Image generation on the desktop (RTX)
         siteMonitor: http://{{HOMEPAGE_VAR_DESKTOP_IP}}:8188/system_stats
     - Dockge:
         icon: dockge.png
-        description: Compose stack manager
         href: http://{{HOMEPAGE_VAR_HOST}}:5001
         server: local
         container: dockge
@@ -59,7 +50,6 @@
     - Scale:
         icon: mdi-scale-bathroom
         href: /weight/
-        description: Bluetooth scale → Obsidian journal
         server: local
         container: scale
         widget:
@@ -76,12 +66,10 @@
               label: Weighed
     - Syncthing:
         icon: syncthing.png
-        description: Notes vault ↔ NAS
         server: local
         container: syncthing
     - VPN:
         icon: mdi-shield-lock
-        description: WireGuard exit for the AI stack, falls back to home
         server: local
         container: gluetun
         widget:
