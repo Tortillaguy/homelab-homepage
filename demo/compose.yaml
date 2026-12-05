@@ -1,0 +1,22 @@
+# Demo instance used by build.sh to render the static GitHub Pages copy. Not for daily use.
+services:
+  homepage:
+    image: ghcr.io/gethomepage/homepage:latest
+    ports:
+      - 127.0.0.1:3019:3000
+    environment:
+      HOMEPAGE_ALLOWED_HOSTS: 127.0.0.1:3019
+      HOMEPAGE_VAR_HOST: homelab
+      HOMEPAGE_VAR_HTTPS_HOST: homelab.example.ts.net
+      HOMEPAGE_VAR_DESKTOP_IP: mock:8080
+    security_opt: [label=disable]   # SELinux hosts
+    volumes:
+      - ./build/config:/app/config
+      - ../images:/app/public/images:ro
+      - /var/run/docker.sock:/var/run/docker.sock:ro   # container status dots
+  mock:
+    image: python:3.13-alpine
+    command: python /mock.py
+    security_opt: [label=disable]
+    volumes:
+      - ./mock/mock.py:/mock.py:ro

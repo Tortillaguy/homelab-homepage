@@ -1,0 +1,38 @@
+title: homelab
+theme: dark
+color: indigo   # also sets the PWA theme/splash colour (#3730a3)
+favicon: /images/copland-192.png
+pwa:
+  icons:
+    - src: /images/copland-192.png
+      sizes: 192x192
+      type: image/png
+      purpose: any
+    - src: /images/copland-512.png
+      sizes: 512x512
+      type: image/png
+      purpose: any
+    - src: /images/copland-512.png
+      sizes: 512x512
+      type: image/png
+      purpose: maskable
+  shortcuts:
+    - name: Talk
+      url: /#talk
+    - name: Lights
+      url: /lights/
+    - name: Money
+      url: /money/
+    - name: Jobs
+      url: /jobs/
+headerStyle: clean
+layout:
+  Home:
+    style: row
+    columns: 3
+  Media & AI:
+    style: row
+    columns: 3
+  Background:   # shown as the menu-bar system tray (custom.js), not a window
+    style: row
+    columns: 2

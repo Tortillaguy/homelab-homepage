@@ -1,0 +1,13 @@
+# Homepage with the Copland OS theme. Copy .env.example to .env and set your host names.
+services:
+  homepage:
+    image: ghcr.io/gethomepage/homepage:latest
+    restart: unless-stopped
+    ports:
+      - 127.0.0.1:3010:3000
+    env_file: .env
+    security_opt: [label=disable]   # SELinux hosts: lets it read the bind mounts
+    volumes:
+      - ./config:/app/config
+      - ./images:/app/public/images:ro   # PWA icons (settings.yaml pwa.icons)
+      - /var/run/docker.sock:/var/run/docker.sock:ro
