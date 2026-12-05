@@ -2,7 +2,7 @@
 
 A Copland OS Enterprise theme for [Homepage](https://gethomepage.dev), the dashboard for my homelab.
 
-**[Live demo](https://tortillaguy.github.io/homelab-homepage/)** (static copy with fake data; links are off)
+**[Live demo](https://cacho.dev/homelab-homepage/)** (static copy with fake data; links are off)
 
 ![Desktop](screenshots/desktop.png)
 
