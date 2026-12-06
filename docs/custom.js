@@ -146,7 +146,7 @@
   // (hidden by custom.css) so its container status and widgets keep polling; this mirrors that
   // hidden group into tray icons, each with a flyout. Add a service to that group to add an icon.
   const TRAY_GROUP = "Background";
-  const TRAY_LINKS = { Scale: "Weight chart" }; // flyout button text for items with an href
+  const TRAY_LINKS = {}; // flyout button text for items with an href
   const OK = ["running", "healthy"], WARN = ["starting", "unknown", "partial"];
   let tray = null, flyout = null, flyoutHtml = "", openName = null, queued = false;
   const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
@@ -196,8 +196,7 @@
     flyout.classList.add("lvl-" + it.level);
     flyout.setAttribute("aria-label", it.name);
     const html =
-      '<div class="hd"><span class="dot"></span><b>' + esc(it.name) + "</b>" +
-      '<span class="st">' + esc(it.label || "—") + "</span></div>" +
+      '<div class="hd"><span class="dot" title="' + esc(it.label) + '" aria-label="' + esc(it.label) + '"></span><b>' + esc(it.name) + "</b></div>" +
       (it.desc ? '<p class="ds">' + esc(it.desc) + "</p>" : "") +
       (it.blocks.length ? '<dl>' + it.blocks.map((b) => "<dt>" + esc(b.label) + "</dt><dd>" + esc(b.value) + "</dd>").join("") + "</dl>" : "") +
       (it.href ? '<a class="go" href="' + esc(it.href) + '">' + esc(TRAY_LINKS[it.name] || "Open") + " ▸</a>" : "");

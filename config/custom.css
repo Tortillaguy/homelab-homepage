@@ -358,3 +358,6 @@ html.navi-app-open #navi-wall { animation: none; }
 .site-monitor-status > div, .ping-status > div { font-size: 0 !important; letter-spacing: 0; padding: 0 !important; background: none !important; }
 .site-monitor-status > div::before, .ping-status > div::before { font-size: 11px; content: "\25CF"; }
 #revalidate, #version { display: none !important; }
+
+/* resources: the icon and bar say what it is; drop the "CPU" / "FREE" words */
+.information-widget-resource .resource-value + div { display: none; }
